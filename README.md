@@ -12,6 +12,14 @@ An interactive 3D portfolio with anti-gravity physics, built with React, Three.j
 - 🔍 **Project Filters** — Filter by Security, IoT, AI/ML, Web
 - 📊 **Skill Radar Chart** — Visual skill breakdown
 - 📜 **16 Certifications** — Google Cloud, RangeForce, GDSC, and more
+- ⏳ **Boot Screen** — Real model-download progress, then an Enter button that expands to fill the screen (once per session)
+- 🎰 **Rotating Roles** — Slot-machine role ticker in the hero
+- 🔤 **Letter Reveals** — Headings rise in letter by letter as they scroll into view
+- 🧭 **What I Do** — Hover-expanding focus cards with HUD corner brackets
+- 📈 **Live Timeline** — Experience line fills with a glowing dot as you scroll
+- 🧱 **Tech Wall** — Filterable brand-logo grid next to the skill radar
+- 🧲 **Magnetic Social Rail** — Fixed left-edge links that pull toward the cursor
+- ⌘ **Command Palette** — Press ⌘K / Ctrl+K to jump anywhere, open projects, start the tour, copy email
 
 ## Quick Start
 
@@ -34,7 +42,7 @@ Or connect your GitHub repo at [vercel.com/new](https://vercel.com/new).
 - React 18
 - Three.js (3D rendering)
 - Recharts (radar chart)
-- Lucide React (icons)
+- Lucide React + React Icons (icons)
 - Vite (build tool)
 
 ## Author
