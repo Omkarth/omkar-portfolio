@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy, Fragment } from "react";
 import { Canvas, useFrame, useThree, createPortal as createPortal3D } from "@react-three/fiber";
-import { useGLTF, useAnimations } from "@react-three/drei";
+import { useGLTF, useAnimations, Environment, Lightformer } from "@react-three/drei";
 import { createPortal } from "react-dom";
 import * as THREE from "three";
 import { Link } from "react-router-dom";
@@ -21,6 +21,8 @@ const SkillRadar = lazy(() => import("./SkillRadar"));
 const SECTION_ROT = { home:0, about:0.4, whatido:0.3, experience:0.25, projects:-0.4, skills:-0.25, certifications:-0.15, contact:0 };
 const AVATAR_URL = "/avatar.glb";
 const ANIM_URL = "/animations.glb";
+// Self-hosted Draco decoder (copied from three/examples) instead of Google's CDN
+const DRACO = "/draco/";
 
 const SECTION_IDLE = { home:"idle", about:"idle2", whatido:"idle3", experience:"idle", projects:"idle3", skills:"idle2", certifications:"idle3", contact:"idle" };
 const SECTION_LINES = {
@@ -71,7 +73,7 @@ const answerFor = (q) => {
 // Loads the shared animation clips and binds them to the avatar's skeleton.
 // Separate component so the avatar renders before the (larger) clip file arrives.
 function AnimDriver({ scene, api }) {
-  const { animations } = useGLTF(ANIM_URL);
+  const { animations } = useGLTF(ANIM_URL, DRACO);
   const { actions, mixer } = useAnimations(animations, scene);
   useEffect(() => {
     const a = api.current;
@@ -129,7 +131,8 @@ function AvatarModel({ chaos, activeSection, mouseRef, dragRef, onSleepChange, o
   const sleeping = useRef(false);
   const introDone = useRef(false);
   const night = useMemo(() => { const h = new Date().getHours(); return h >= 23 || h < 6; }, []);
-  const { scene } = useGLTF(AVATAR_URL);
+  const { scene } = useGLTF(AVATAR_URL, DRACO);
+  const maxAniso = useThree((st) => st.gl.capabilities.getMaxAnisotropy());
 
   const bones = useMemo(() => ({
     head: scene.getObjectByName("Head"),
@@ -218,7 +221,7 @@ function AvatarModel({ chaos, activeSection, mouseRef, dragRef, onSleepChange, o
   useEffect(() => {
     const blinkMeshes = [];
     scene.traverse((o) => {
-      if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; upgradeMaterial(o, Math.min(8, maxAniso)); }
       if (o.morphTargetDictionary && o.morphTargetDictionary.eyeBlinkLeft !== undefined) blinkMeshes.push(o);
     });
     blink.current.meshes = blinkMeshes;
@@ -229,7 +232,7 @@ function AvatarModel({ chaos, activeSection, mouseRef, dragRef, onSleepChange, o
       lx: eyeL?.rotation.x ?? 0, ly: eyeL?.rotation.y ?? 0,
       rx: eyeR?.rotation.x ?? 0, ry: eyeR?.rotation.y ?? 0,
     };
-  }, [scene, bones]);
+  }, [scene, bones, maxAniso]);
 
   const handleClick = useCallback((e) => {
     e.stopPropagation();
@@ -351,8 +354,8 @@ function AvatarModel({ chaos, activeSection, mouseRef, dragRef, onSleepChange, o
     </group>
   );
 }
-useGLTF.preload(AVATAR_URL);
-useGLTF.preload(ANIM_URL);
+useGLTF.preload(AVATAR_URL, DRACO);
+useGLTF.preload(ANIM_URL, DRACO);
 
 function Orbits({ chaos }) {
   const ring1 = useRef(); const ring2 = useRef();
@@ -379,6 +382,75 @@ function Orbits({ chaos }) {
       <mesh ref={dot3}><sphereGeometry args={[0.04, 8, 6]} /><meshBasicMaterial color="#ff4081" /></mesh>
     </>
   );
+}
+
+// Studio lighting for the avatar: a soft image-based environment built
+// locally from light panels (no HDR download), a shadow-casting key light,
+// and cyan/purple rim lights. Everything fades up over ~2s once the visitor
+// is past the splash screen, like stage lights coming on.
+const LIGHT_TARGETS = { env: 0.9, key: 2.4, fill: 0.5, rimL: 2.2, rimR: 1.6, amb: 0.15 };
+
+function StudioLighting() {
+  const entered = useEntered();
+  const { scene } = useThree();
+  const key = useRef(), fill = useRef(), rimL = useRef(), rimR = useRef(), amb = useRef();
+  const level = useRef(REDUCED_MOTION ? 1 : 0);
+
+  useFrame((_, dt) => {
+    const target = entered ? 1 : 0;
+    // ease-in-out toward the target over roughly two seconds
+    const step = Math.min(1, dt / 2);
+    level.current += Math.sign(target - level.current) * Math.min(Math.abs(target - level.current), step);
+    const k = level.current < 0.5 ? 2 * level.current ** 2 : 1 - (-2 * level.current + 2) ** 2 / 2;
+    const lv = 0.08 + 0.92 * k; // never fully black behind the splash
+    scene.environmentIntensity = LIGHT_TARGETS.env * lv;
+    if (key.current) key.current.intensity = LIGHT_TARGETS.key * lv;
+    if (fill.current) fill.current.intensity = LIGHT_TARGETS.fill * lv;
+    if (rimL.current) rimL.current.intensity = LIGHT_TARGETS.rimL * lv;
+    if (rimR.current) rimR.current.intensity = LIGHT_TARGETS.rimR * lv;
+    if (amb.current) amb.current.intensity = LIGHT_TARGETS.amb * lv;
+  });
+
+  return (
+    <>
+      <Environment resolution={256} frames={1}>
+        {/* big soft key panel front-left, warm fill right, cool strip overhead */}
+        <Lightformer form="rect" intensity={2.6} color="#ffe8cc" position={[-4, 3, 6]} scale={[6, 6, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={0.8} color="#ffd9b0" position={[5, 0.5, 4]} scale={[4, 5, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={0.9} color="#fff1e0" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[8, 3, 1]} />
+        <Lightformer form="ring" intensity={0.9} color="#00e5ff" position={[-5, 2, -5]} scale={3} target={[0, 0, 0]} />
+        <Lightformer form="ring" intensity={0.8} color="#7c4dff" position={[5, 2, -5]} scale={3} target={[0, 0, 0]} />
+      </Environment>
+      <ambientLight ref={amb} intensity={0} />
+      <directionalLight
+        ref={key} position={[-3, 4, 5]} intensity={0} color="#ffe6c7" castShadow
+        shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.03}
+        shadow-camera-left={-3} shadow-camera-right={3} shadow-camera-top={3} shadow-camera-bottom={-3}
+        shadow-camera-near={0.5} shadow-camera-far={20}
+      />
+      <directionalLight ref={fill} position={[4, 0.5, 4]} intensity={0} color="#ffd9b0" />
+      <directionalLight ref={rimL} position={[-3.5, 2.5, -4]} intensity={0} color="#00e5ff" />
+      <directionalLight ref={rimR} position={[3.5, 2, -4]} intensity={0} color="#7c4dff" />
+    </>
+  );
+}
+
+// Nudge Ready Player Me's flat materials toward something more photographic:
+// sharper textures at grazing angles, slightly glossier skin, wet-looking eyes.
+function upgradeMaterial(mesh, maxAniso) {
+  const m = mesh.material;
+  if (!m || m.userData.otUpgraded) return;
+  m.userData.otUpgraded = true;
+  for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) {
+    if (t) { t.anisotropy = maxAniso; t.needsUpdate = true; }
+  }
+  const n = (m.name || mesh.name || "").toLowerCase();
+  if (n.includes("skin") || n.includes("head") || n.includes("body")) { m.roughness = 0.62; m.metalness = 0; m.envMapIntensity = 0.9; }
+  else if (n.includes("eye")) { m.roughness = 0.08; m.metalness = 0; m.envMapIntensity = 1.4; }
+  else if (n.includes("teeth")) { m.roughness = 0.35; }
+  else if (n.includes("hair") || n.includes("beard")) { m.roughness = 0.75; m.envMapIntensity = 0.7; }
+  else { m.envMapIntensity = 0.8; } // outfit
+  m.needsUpdate = true;
 }
 
 function AvatarLoader() {
@@ -413,6 +485,7 @@ function AvatarCanvas({ chaos, activeSection }) {
   const dragRef = useRef({ active: false, offset: 0, lastX: 0 });
   const control = useRef({});
   const [mini, setMini] = useState(false);
+  const entered = useEntered();
   const [grabbing, setGrabbing] = useState(false);
   const [bubbleOverride, setBubbleOverride] = useState(null);
   const [typing, setTyping] = useState(false);
@@ -613,12 +686,11 @@ function AvatarCanvas({ chaos, activeSection }) {
           style={{ position: "fixed", left: 0, top: 0, width: 400, height: 450, zIndex: 50, cursor: grabbing ? "grabbing" : "grab", touchAction: "pan-y" }}
         >
           <div style={{ position: "absolute", inset: 0, borderRadius: mini ? 14 : 0, overflow: "hidden", border: mini ? "1px solid rgba(0,229,255,0.25)" : "1px solid transparent", background: mini ? "rgba(10,14,28,0.55)" : "transparent", backdropFilter: mini ? "blur(10px)" : "none" }}>
-            <Canvas camera={{ position: [0, -0.2, 7.0], fov: 34 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15 }} style={{ width: "100%", height: "100%" }}>
-              <ambientLight intensity={0.6} />
-              <hemisphereLight skyColor="#fff8ee" groundColor="#2a1206" intensity={0.5} />
-              <directionalLight position={[-2.5, 4, 5]} intensity={1.7} />
-              <directionalLight position={[3, 0.5, 4]} intensity={0.6} color="#ffddb0" />
-              <directionalLight position={[0, 2, -4]} intensity={0.9} color="#7c4dff" />
+            {!mini && <div className={`ot-avatar-rim ${entered ? "is-on" : ""}`} aria-hidden="true" />}
+            {/* Long-lens framing (narrow FOV from further back) keeps the same
+                crop but flattens perspective, which flatters faces. */}
+            <Canvas shadows="soft" camera={{ position: [0, -0.2, 11.4], fov: 21 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }} style={{ width: "100%", height: "100%", position: "relative" }}>
+              <StudioLighting />
               <Suspense fallback={<AvatarLoader />}>
                 <AvatarModel chaos={chaos} activeSection={activeSection} mouseRef={mouseRef} dragRef={dragRef} onSleepChange={onSleepChange} onEgg={onEgg} talking={typing && !askMode} controlRef={control} />
               </Suspense>
