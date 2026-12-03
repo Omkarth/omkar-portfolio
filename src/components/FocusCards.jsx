@@ -1,7 +1,12 @@
 import { useState } from "react";
-import { Shield, Brain, Layers } from "lucide-react";
+import { Shield, Brain, Layers, GraduationCap } from "lucide-react";
 
 const AREAS = [
+  {
+    icon: GraduationCap, title: "Teaching", sub: "3 cybersecurity courses",
+    text: "Casual TA at Adelaide University: malware-analysis practicals, VirtualBox network labs and SOC simulations. I mark against rubrics, write feedback, and build the worksheets, answer keys and CTF challenges students use.",
+    tags: ["Canvas", "RangeForce", "Cyberbit", "CTF", "VirtualBox", "pfSense"],
+  },
   {
     icon: Shield, title: "Security", sub: "Secure systems & SecOps",
     text: "Encrypted protocols, SOC tooling and incident response. I design systems assuming someone is trying to break them, then audit them like I'm that someone.",
@@ -9,8 +14,8 @@ const AREAS = [
   },
   {
     icon: Brain, title: "AI & ML", sub: "Models from scratch",
-    text: "From a 350M-parameter security LLM (custom tokenizer, 5B-token pretraining, SFT) to real-time computer vision at 95% accuracy.",
-    tags: ["PyTorch", "LLaMA-3", "SentencePiece", "OpenCV", "MATLAB", "Neural Networks"],
+    text: "From CyberLLM — a 1.13B-parameter security LLM pretrained from scratch on 7B tokens, with a 350M model live on Hugging Face — to real-time computer vision at 95% accuracy.",
+    tags: ["PyTorch", "LLaMA-3", "Hugging Face", "SentencePiece", "OpenCV", "YOLOv8"],
   },
   {
     icon: Layers, title: "Full-Stack", sub: "Web, cloud & IoT",

@@ -18,15 +18,16 @@ import "./components/upgrades.css";
 const SkillRadar = lazy(() => import("./SkillRadar"));
 
 // ===== R3F AVATAR (Ready Player Me model + animation library, hosted in /public) =====
-const SECTION_ROT = { home:0, about:0.4, experience:0.25, projects:-0.4, skills:-0.25, certifications:-0.15, contact:0 };
+const SECTION_ROT = { home:0, about:0.4, whatido:0.3, experience:0.25, projects:-0.4, skills:-0.25, certifications:-0.15, contact:0 };
 const AVATAR_URL = "/avatar.glb";
 const ANIM_URL = "/animations.glb";
 
-const SECTION_IDLE = { home:"idle", about:"idle2", experience:"idle", projects:"idle3", skills:"idle2", certifications:"idle3", contact:"idle" };
+const SECTION_IDLE = { home:"idle", about:"idle2", whatido:"idle3", experience:"idle", projects:"idle3", skills:"idle2", certifications:"idle3", contact:"idle" };
 const SECTION_LINES = {
   home: "hi, I'm Omkar 👋",
   about: "security × systems × AI",
-  experience: "TA @ University of Adelaide",
+  whatido: "hover a card — or ask me",
+  experience: "TA × 3 cyber courses @ Adelaide",
   projects: "ask me about CyberLLM",
   skills: "full-stack & then some",
   certifications: "certified & curious",
@@ -42,20 +43,22 @@ const avatarSay = (line) => window.dispatchEvent(new CustomEvent("avatar-say", {
 const TOUR_STEPS = [
   { id: "home", line: "hi, I'm Omkar 👋 — let me show you around", anim: "wave" },
   { id: "about", line: "Master's student at Adelaide — I like breaking systems, then building better ones", anim: "talk1" },
-  { id: "experience", line: "Teaching Assistant, intern, builder — here's where I've worked", anim: "talk2" },
-  { id: "projects", line: "my favourite: CyberLLM — a 350M-param security LLM trained from scratch", anim: "cheer" },
+  { id: "whatido", line: "security, AI, full-stack — and teaching all three", anim: "talk2" },
+  { id: "experience", line: "I TA three cybersecurity courses at Adelaide — malware analysis, security foundations and SOC", anim: "talk2" },
+  { id: "projects", line: "my favourite: CyberLLM — security LLMs trained from scratch, up to 1.13B parameters", anim: "cheer" },
   { id: "skills", line: "the toolbox — from React to PyTorch, with a security mindset", anim: "talk1" },
   { id: "certifications", line: "the receipts 📜 — Google Cloud, security, and more", anim: "talk2" },
   { id: "contact", line: "that's me! say hi — let's build something together", anim: "bow" },
 ];
 
 const QA = [
-  [/cyber\s*llm|llm|model|ai\b/i, "CyberLLM is my 350M-param security LLM — custom tokenizer, 5B-token pretraining, SFT. It's in Projects, with a live SOC demo!"],
+  [/teach|tutor|\bta\b|class|lab|ctf|mark/i, "I'm a casual TA in three cybersecurity courses: malware-analysis practicals, VirtualBox network labs and SOC simulations. I even wrote a CTF challenge the course uses!"],
+  [/cyber\s*llm|llm|model|ai\b/i, "CyberLLM: I pretrained a 1.13B-param LLaMA-3-style model on 7B tokens, then fine-tuned on 3,750 security instructions. A 350M version powers the live SOC demo in Projects!"],
   [/project/i, "head to Projects — CyberLLM, an encrypted chat protocol, IoT logistics, and more."],
   [/skill|stack|tech/i, "Python, PyTorch, React, Node, AWS — plus a healthy security mindset."],
-  [/experience|work|job|intern/i, "currently a Teaching Assistant at the University of Adelaide; before that, IoT and data science internships."],
+  [/experience|work|job|intern/i, "casual TA at Adelaide University across Cyber Tools & Attacks, Security Foundations and SOC & Incident Response; before that, a data science internship."],
   [/contact|email|hire|reach|touch/i, "scroll to Contact, or use the Get in Touch button — Omkar replies fast 😉"],
-  [/study|degree|university|education|adelaide/i, "Master's in Computer Science at the University of Adelaide."],
+  [/study|degree|university|education|adelaide|gpa/i, "Master of Computer Science (Cybersecurity & AI) at Adelaide University, GPA 6.5/7, graduating July 2027."],
   [/who|name|you\b/i, "I'm Omkar Thombre's avatar — the slightly more pixelated version of him."],
   [/security|cyber|hack/i, "security is the thing — secure protocols, SOC tooling, and an LLM trained on CVEs."],
   [/dance|party/i, "try clicking me ten times. just saying. 🕺"],
@@ -685,8 +688,8 @@ function AvatarCanvas({ chaos, activeSection }) {
 
 // ===== DATA =====
 const projects = [
-  { id:5, cat:"ai", idx:"01", name:"CyberLLM", short:"Domain-specific 350M param cybersecurity LLM built from scratch", desc:"Built a domain-specific cybersecurity language model from scratch — a 350M parameter LLaMA-3 style decoder-only transformer. Trained a custom SentencePiece tokenizer (32K vocab) on security corpus, then pretrained on 5B tokens from 10+ cybersecurity sources including NVD/CVE, MITRE ATT&CK, NIST SP 800, and OWASP. Fine-tuned with 3,750 cybersecurity instruction pairs via SFT. Runs locally on Apple M4 MPS.", tech:["Python","PyTorch","LLaMA-3","SentencePiece","RunPod A40","Flask"], metric:"350M", metricLabel:"Parameters", features:["Custom 32K tokenizer trained on security corpus","3.4B tokens from 10+ cybersecurity data sources","LLaMA-3 architecture: 24 layers, GQA, SwiGLU, RoPE","Pretraining loss: 9.2 → 3.8 over 5B token budget","SFT on 3,750 cybersecurity instruction pairs","SOC Dashboard with real-time alert analysis"], challenges:"Training a capable LLM with limited compute required careful data curation — 90% security-weighted training data from Primus-FineWeb, Stack Exchange InfoSec, ArXiv cs.CR, and government publications. Solved scaling issues by testing the full pipeline locally on M4 before running 50-hour A40 training on RunPod.", year:"2025-2026", color:"#00ff88", github:"https://github.com/Omkarth/CyberLLM", hasDemo:true },
-  { id:1, cat:"security", idx:"02", name:"Secure Open Chat Protocol (SOCP)", short:"WebSocket-based encrypted messaging with RSA-4096 & asyncio", desc:"Designed the core server architecture and implemented WebSocket handling for a secure, asynchronous messaging system. Engineered the message routing mechanism and utilized Python's asyncio library to successfully manage multiple parallel connections. Led the project's intentional backdoor implementation strategy, designing vulnerabilities for peer-review security auditing. Integrated RSA-4096 encryption and canonical JSON serialization to ensure strict signature verification across the network.", tech:["Python","WebSockets","asyncio","RSA-4096","JSON"], metric:"RSA-4096", metricLabel:"Encryption", features:["Asynchronous message routing","RSA-4096 end-to-end encryption","Canonical JSON serialization","Peer-review security auditing","Multi-connection management"], challenges:"Managing concurrent WebSocket connections while maintaining encryption integrity was the core challenge. Solved by implementing an async event loop with dedicated encryption/decryption pipelines per connection.", year:"2025-2026", color:"#00e5ff", github:"https://github.com/Omkarth/socp-chat" },
+  { id:5, cat:"ai", idx:"01", name:"CyberLLM", short:"Security-domain LLMs trained from scratch — 1.13B pretrained, 350M deployed with a live SOC demo", desc:"Pretrained a 1.13B-parameter LLaMA-3-style model from scratch on 7B tokens, and fine-tuned it on 3,750 curated cybersecurity instruction pairs. A 350M version is deployed behind a Flask API and React SOC dashboard for alert triage, MITRE ATT&CK mapping and playbook generation; the models and live demo are public on Hugging Face and Vercel. The 350M model is a LLaMA-3 style decoder-only transformer. Trained a custom SentencePiece tokenizer (32K vocab) on security corpus, then pretrained on 5B tokens from 10+ cybersecurity sources including NVD/CVE, MITRE ATT&CK, NIST SP 800, and OWASP. Fine-tuned with 3,750 cybersecurity instruction pairs via SFT. Runs locally on Apple M4 MPS.", tech:["Python","PyTorch","LLaMA-3","SentencePiece","RunPod A40","Flask"], metric:"1.13B", metricLabel:"Parameters", features:["1.13B-param model pretrained on 7B tokens","Custom 32K tokenizer trained on security corpus","3.4B tokens from 10+ cybersecurity data sources","LLaMA-3 architecture: 24 layers, GQA, SwiGLU, RoPE","Pretraining loss: 9.2 → 3.8 over 5B token budget","SFT on 3,750 cybersecurity instruction pairs","SOC Dashboard with real-time alert analysis"], challenges:"Training a capable LLM with limited compute required careful data curation — 90% security-weighted training data from Primus-FineWeb, Stack Exchange InfoSec, ArXiv cs.CR, and government publications. Solved scaling issues by testing the full pipeline locally on M4 before running 50-hour A40 training on RunPod.", year:"2025-2026", color:"#00ff88", github:"https://github.com/Omkarth/CyberLLM", hf:"https://huggingface.co/Omk07", hasDemo:true },
+  { id:1, cat:"security", idx:"02", name:"Secure Open Chat Protocol (SOCP)", short:"WebSocket-based encrypted messaging with RSA-4096 & asyncio", desc:"Designed the core server architecture and implemented WebSocket handling for a secure, asynchronous messaging system. Engineered the message routing mechanism and utilized Python's asyncio library to successfully manage multiple parallel connections. Led the project's intentional backdoor implementation strategy, designing vulnerabilities for peer-review security auditing. Integrated RSA-4096 encryption and canonical JSON serialization to ensure strict signature verification across the network.", tech:["Python","WebSockets","asyncio","RSA-4096","JSON"], metric:"RSA-4096", metricLabel:"Encryption", features:["Asynchronous message routing","RSA-4096 end-to-end encryption","Canonical JSON serialization","Interoperated with three other teams' codebases","Audited 3 peer implementations: SQLi, weak hashing, timing oracles, races","Proof-of-concept payloads with remediation advice"], challenges:"Managing concurrent WebSocket connections while maintaining encryption integrity was the core challenge. Solved by implementing an async event loop with dedicated encryption/decryption pipelines per connection.", year:"2025-2026", color:"#00e5ff", github:"https://github.com/Omkarth/socp-chat" },
   { id:2, cat:"iot", idx:"03", name:"IoT Smart Logistics System", short:"Real-time tracking system reducing delivery delays by 40-50%", desc:"Developed an IoT-powered system to streamline logistics and transportation with real-time tracking and resource optimization. Integrated IoT sensors and cloud analytics, reducing delivery delays by 40-50% through automated route planning. Enhanced operational efficiency by 60% with predictive maintenance and data-driven insights.", tech:["IoT","Python","MQTT","AWS","Cloud Computing"], metric:"-50%", metricLabel:"Delivery Delays", features:["Real-time GPS tracking","Automated route optimization","Predictive maintenance alerts","Cloud-based analytics dashboard","MQTT sensor integration"], challenges:"Handling real-time data streams from hundreds of IoT sensors while maintaining low latency. Implemented MQTT message queuing with AWS IoT Core for scalable ingestion.", year:"2024-2025", color:"#7c4dff" },
   { id:3, cat:"ai", idx:"04", name:"Human Action Detection", short:"95% accuracy real-time detection in video via MATLAB & ML", desc:"Built a system for real-time human action and object detection in videos using MATLAB, targeting surveillance applications. Achieved 95% accuracy in detection by leveraging computer vision and machine learning algorithms. Reduced processing time by 80% through optimized feature extraction and model training.", tech:["MATLAB","OpenCV","Neural Networks","Computer Vision","ML"], metric:"95%", metricLabel:"Accuracy", features:["Real-time video processing","Multi-action classification","Object detection overlay","Optimized feature extraction","Surveillance-grade performance"], challenges:"Achieving real-time performance with high accuracy required innovative feature extraction. Implemented a pipeline that reduced processing time by 80% while maintaining 95% detection accuracy.", year:"2023-2024", color:"#ff4081" },
   { id:4, cat:"web", idx:"05", name:"Virtual Queuing System", short:"Ration distribution system boosting efficiency by 50%", desc:"Designed a virtual queuing system to improve ration distribution, minimizing wait times for beneficiaries. Automated scheduling and notifications, increasing distribution efficiency by 50%. Improved accessibility for users through a user-friendly interface and real-time updates.", tech:["Python","JavaScript","MySQL","Web Frameworks","Mobile Dev"], metric:"+50%", metricLabel:"Efficiency", features:["Virtual queue management","Automated SMS notifications","Real-time status updates","Mobile-responsive interface","Admin analytics dashboard"], challenges:"Designing a system accessible to users with varying tech literacy. Built a progressive web app with SMS fallback for notifications and an extremely simplified UI flow.", year:"2022-2023", color:"#ffc107" },
@@ -699,6 +702,8 @@ const radarData = [
 ];
 
 const certs = [
+  { issuer:"ACS", name:"Member, Australian Computer Society", date:"2026" },
+  { issuer:"RangeForce", name:"Community Edition — Cybersecurity Training", date:"2026" },
   { issuer:"RangeForce", name:"Secure Coding", date:"Sep 2025" },
   { issuer:"Google", name:"Intro to Generative AI", date:"Oct 2023" },
   { issuer:"Google", name:"Cloud: Data, ML & AI", date:"Oct 2023" },
@@ -714,6 +719,32 @@ const certs = [
   { issuer:"HCL GUVI", name:"ISO 9001 Lead Implementer", date:"Aug 2023" },
   { issuer:"Academor", name:"Flutura — Data Science", date:"Sep 2023" },
 ];
+
+// Newest first. kind: teaching | work | education
+const EXPERIENCE = [
+  { kind:'teaching', date:'Aug 2026 — Present', role:'Casual Teaching Assistant', company:'Cyber Tools and Attacks (INFO1009) · Adelaide University',
+    items:['Run three weekly sessions (two practicals and a workshop) on malware analysis and reverse engineering: static and dynamic analysis, persistence, evasion, ransomware and detection-rule writing.',
+      'Marked the Static Malware Analysis Report after blind calibration marking with the teaching team, and took on an extra batch of 30 reports; now marking the Dynamic report, checking how students acted on their feedback.',
+      'Tested all 29 challenges on the course CTF platform before release, invigilated the three-hour final CTF, and wrote an original ransomware challenge, “Flawed Ransomware”, now used in the course.'],
+    tags:['Cyberbit','RangeForce','CTF platform','University Learn'] },
+  { kind:'teaching', date:'Aug 2026 — Present', role:'Casual Teaching Assistant', company:'Security Foundations (INFO1016) · Adelaide University',
+    items:['Set up and run weekly practical labs in a VirtualBox network: pfSense firewall and router with Windows 10, Kali and Ubuntu hosts.',
+      'Prepare each lab with a setup checklist, a verification test and a list of common failure points, so students troubleshoot quickly and labs run on time.',
+      'Marked practical demonstrations 1–3 and case studies 1–2, and took on an extra weekly class mid-semester when another tutor left.'],
+    tags:['VirtualBox','pfSense','Wireshark','tcpdump'] },
+  { kind:'teaching', date:'Feb 2026 — Jun 2026', role:'Casual Teaching Assistant', company:'Security Operations & Incident Response (INFO2042) · Adelaide University',
+    items:['Ran weekly SOC simulation workshops for a tutorial group of 18 students within a 112-student course.',
+      'Marked the Operation Glasshouse tabletop incident-response exercise and SOC triage simulations across six groups, with written feedback in Canvas.',
+      'Built student worksheets, tutor answer keys, facilitation guides and a progress tracker aligned with RangeForce activities.'],
+    tags:['Canvas','RangeForce','SOC simulation'] },
+  { kind:'education', date:'Jul 2025 — Jul 2027 (expected)', role:'Master of Computer Science', company:'Cybersecurity & Artificial Intelligence · Adelaide University · GPA 6.5 / 7.0',
+    items:['High Distinctions: Secure Programming; Secure Software Engineering; Ethics, Privacy & Security in AI/ML (94%).'] },
+  { kind:'work', date:'Jan 2023 — Feb 2023', role:'Data Science Intern', company:'Academor × Flutura Decision Sciences · Remote',
+    items:['Two-month program in supervised learning, time-series forecasting and exploratory data analysis in Python, ending in an end-to-end classification capstone.'] },
+  { kind:'education', date:'Nov 2021 — May 2025', role:'Bachelor of Engineering, Computer Engineering', company:'MGM College of Engineering & Technology (University of Mumbai) · CGPA 7.75 / 10',
+    items:[] },
+];
+const KIND = { teaching:{ label:'Teaching', icon:GraduationCap }, work:{ label:'Industry', icon:Briefcase }, education:{ label:'Education', icon:Award } };
 
 const HERO_ROLES = ["Security Engineer", "ML Engineer", "Full-Stack Developer", "Teaching Assistant", "LLM Builder"];
 const EMAIL = "unientreeomkar@gmail.com";
@@ -1332,7 +1363,10 @@ function ProjectModal({ project, onClose }) {
             <div style={{ fontSize:11, color:'#8888a0', fontFamily:"'Space Mono',monospace", letterSpacing:'0.15em', textTransform:'uppercase' }}>{project.metricLabel}</div>
             <div style={{ fontFamily:"'Syne',sans-serif", fontSize:42, fontWeight:800, color:project.color, lineHeight:1 }}>{project.metric}</div>
           </div>
+          <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+          {project.hf && <a href={project.hf} target="_blank" rel="noreferrer" style={{ padding:'10px 20px', background:'rgba(255,210,30,0.08)', border:'1px solid rgba(255,210,30,0.3)', borderRadius:6, color:'#ffd21e', textDecoration:'none', fontSize:12, fontFamily:"'Space Mono',monospace", display:'flex', alignItems:'center', gap:6 }}>🤗 Hugging Face</a>}
           {project.github && <a href={project.github} target="_blank" rel="noreferrer" style={{ padding:'10px 20px', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:6, color:'#e8e8f0', textDecoration:'none', fontSize:12, fontFamily:"'Space Mono',monospace", display:'flex', alignItems:'center', gap:6 }}><Github size={14}/> Code</a>}
+          </div>
         </div>
         <div style={{ padding:'0 40px', marginBottom:32 }}>
           <h3 style={{ fontFamily:"'Syne',sans-serif", fontSize:16, fontWeight:700, marginBottom:12, display:'flex', alignItems:'center', gap:8 }}><Code2 size={16} style={{ color:project.color }}/> Overview</h3>
@@ -1440,6 +1474,7 @@ export default function Portfolio() {
     { id: 'copy', group: 'Actions', label: 'Copy email address', hint: EMAIL, icon: Copy, run: () => { navigator.clipboard?.writeText(EMAIL); return 'email copied ✓'; } },
     { id: 'resume', group: 'Links', label: 'Open résumé (PDF)', icon: FileDown, run: () => window.open('/resume.pdf', '_blank') },
     { id: 'gh', group: 'Links', label: 'GitHub', hint: 'Omkarth', icon: Github, run: () => window.open('https://github.com/Omkarth', '_blank') },
+    { id: 'hf', group: 'Links', label: 'Hugging Face', hint: 'Omk07', icon: Database, run: () => window.open('https://huggingface.co/Omk07', '_blank') },
     { id: 'li', group: 'Links', label: 'LinkedIn', icon: Linkedin, run: () => window.open('https://www.linkedin.com/in/omkar-thombre-7a90a6262/', '_blank') },
     { id: 'blog', group: 'Links', label: 'Read the blog', icon: BookOpen, run: ({ navigate }) => navigate('/blog') },
   ];
@@ -1617,13 +1652,13 @@ export default function Portfolio() {
           <div className="grid-2" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:48 }}>
             <AntiGravEl index={2} scrollY={scrollY} chaos={chaos} mousePos={mousePos}>
               <RevealSection delay={0.15}>
-                <p style={{ fontSize:16, lineHeight:1.85, color:textDim, fontWeight:300, marginBottom:16 }}>I'm a Master of Computer Science student at Adelaide University with a strong foundation in software engineering, cybersecurity, and data science. Currently serving as a Teaching Assistant for Security Operations & Incident Response.</p>
+                <p style={{ fontSize:16, lineHeight:1.85, color:textDim, fontWeight:300, marginBottom:16 }}>I'm a Master of Computer Science student at Adelaide University with a strong foundation in software engineering, cybersecurity, and data science. I'm a casual Teaching Assistant across three cybersecurity courses — Cyber Tools & Attacks, Security Foundations, and Security Operations & Incident Response — running malware-analysis practicals, VirtualBox network labs and SOC simulations.</p>
                 <p style={{ fontSize:16, lineHeight:1.85, color:textDim, fontWeight:300 }}>My work spans from designing cryptographic messaging protocols to building IoT-powered logistics systems. I'm driven by creating software that's both powerful and secure.</p>
               </RevealSection>
             </AntiGravEl>
             <RevealSection delay={0.3}>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
-                {[{n:'6.67',l:'CGPA / 7.0'},{n:'5+',l:'Major Projects'},{n:'95%',l:'Detection Accuracy'},{n:'60%',l:'Efficiency Gains'}].map((s,i)=>(
+                {[{n:'6.5',l:'GPA / 7.0'},{n:'3',l:'Courses I TA'},{n:'1.13B',l:'Param LLM Trained'},{n:'5+',l:'Major Projects'}].map((s,i)=>(
                   <AntiGravEl key={i} index={3+i} scrollY={scrollY} chaos={chaos} mousePos={mousePos} style={{ background:card, border:`1px solid ${border}`, boxShadow:cardShadow, padding:24, borderRadius:4 }}>
                     <div style={{ fontFamily:"'Syne',sans-serif", fontSize:32, fontWeight:800, color:accent, lineHeight:1 }}>{s.n}</div>
                     <div style={{ fontFamily:"'Space Mono',monospace", fontSize:10, letterSpacing:'0.15em', textTransform:'uppercase', color:textDim, marginTop:8 }}>{s.l}</div>
@@ -1640,7 +1675,7 @@ export default function Portfolio() {
             <RevealSection>
               <div style={sLabel}><div style={{ width:40, height:1, background:accent }}/>// What I do</div>
               <h2 style={{ fontFamily:"'Syne',sans-serif", fontSize:'clamp(2rem,4vw,3.2rem)', fontWeight:700, letterSpacing:'-0.03em', marginBottom:40, lineHeight:1.1 }}>
-                <ExplodingText text="Three things, " chaos={chaos} />
+                <ExplodingText text="Four things, " chaos={chaos} />
                 <ExplodingText text="done properly." chaos={chaos} className="grad-text" style={{ background:`linear-gradient(135deg,${accent},${accent2})`, WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }} />
               </h2>
             </RevealSection>
@@ -1656,25 +1691,28 @@ export default function Portfolio() {
         <section id="experience" className="section-pad" style={{ padding:'120px 8vw' }}>
           <AntiGravEl index={10} scrollY={scrollY} chaos={chaos} mousePos={mousePos}>
             <RevealSection>
-              <div style={sLabel}><div style={{ width:40, height:1, background:accent }}/>02 — Experience</div>
+              <div style={sLabel}><div style={{ width:40, height:1, background:accent }}/>02 — Education & Experience</div>
               <h2 style={{ fontFamily:"'Syne',sans-serif", fontSize:'clamp(2rem,4vw,3.2rem)', fontWeight:700, marginBottom:48, lineHeight:1.1 }}>
-                <ExplodingText text="Where I've contributed." chaos={chaos} />
+                <ExplodingText text="Teaching, building, learning." chaos={chaos} />
               </h2>
             </RevealSection>
           </AntiGravEl>
           <div style={{ position:'relative', paddingLeft:40 }}>
             <ScrollLine accent={accent} accent2={accent2} track={border} />
-            {[
-              { date:'Feb 2026 — Present', role:'Teaching Assistant', company:'Adelaide University — Security Ops & Incident Response', items:['Collaborating with Dr. Xiaogang Zhu to deliver advanced security curriculum.','Providing academic support and evaluating student coursework.'] },
-              { date:'Jan 2023 — Feb 2023', role:'Data Science Intern', company:'Flutura Decision Sciences & Analytics × Academor', items:['Applied data collection and interpretation techniques for actionable insights.','Solved complex problems using data-driven approaches.','Recognized as an energetic learner in real-world applications.'] },
-            ].map((exp,i)=>(
+            {EXPERIENCE.map((exp,i)=>(
               <AntiGravEl key={i} index={11+i} scrollY={scrollY} chaos={chaos} mousePos={mousePos} style={{ position:'relative', marginBottom:40, paddingBottom:40, borderBottom:`1px solid ${border}` }}>
                 <RevealSection delay={i*0.2}>
                   <div style={{ position:'absolute', left:-40, top:4, width:12, height:12, border:`2px solid ${accent}`, background:bg, transform:'translateX(-5.5px) rotate(45deg)' }}/>
-                  <div style={{ fontFamily:"'Space Mono',monospace", fontSize:11, letterSpacing:'0.15em', color:accent, marginBottom:8, display:'flex', alignItems:'center', gap:8 }}><Calendar size={12}/> {exp.date}</div>
+                  <div style={{ fontFamily:"'Space Mono',monospace", fontSize:11, letterSpacing:'0.15em', color:accent, marginBottom:8, display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
+                    <Calendar size={12}/> {exp.date}
+                    {(() => { const K = KIND[exp.kind]; const c = exp.kind==='teaching' ? accent : exp.kind==='education' ? accent2 : '#ffc107'; return (
+                      <span style={{ display:'inline-flex', alignItems:'center', gap:5, fontSize:9, letterSpacing:'0.15em', textTransform:'uppercase', padding:'3px 8px', borderRadius:20, color:c, background:`${c}14`, border:`1px solid ${c}40` }}><K.icon size={10}/> {K.label}</span>
+                    ); })()}
+                  </div>
                   <div style={{ fontFamily:"'Syne',sans-serif", fontSize:22, fontWeight:700, marginBottom:4 }}>{exp.role}</div>
                   <div style={{ fontSize:14, color:textDim, marginBottom:16 }}>{exp.company}</div>
-                  {exp.items.map((item,j)=>(<div key={j} style={{ fontSize:14, color:textDim, lineHeight:1.7, paddingLeft:16, position:'relative', marginBottom:6 }}><span style={{ position:'absolute', left:0, color:accent }}>▹</span>{item}</div>))}
+                  {exp.items.map((item,j)=>(<div key={j} style={{ fontSize:14, color:textDim, lineHeight:1.7, paddingLeft:16, position:'relative', marginBottom:6, maxWidth:820 }}><span style={{ position:'absolute', left:0, color:accent }}>▹</span>{item}</div>))}
+                  {exp.tags && <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginTop:12 }}>{exp.tags.map(t=>(<span key={t} style={{ fontFamily:"'Space Mono',monospace", fontSize:10, padding:'3px 9px', borderRadius:3, color:textDim, border:`1px solid ${border}` }}>{t}</span>))}</div>}
                 </RevealSection>
               </AntiGravEl>
             ))}
@@ -1791,6 +1829,7 @@ export default function Portfolio() {
                   { icon:Mail, label:'Email', href:'mailto:unientreeomkar@gmail.com' },
                   { icon:Linkedin, label:'LinkedIn', href:'https://www.linkedin.com/in/omkar-thombre-7a90a6262/' },
                   { icon:Github, label:'GitHub', href:'https://github.com/Omkarth' },
+                  { icon:Database, label:'Hugging Face', href:'https://huggingface.co/Omk07' },
                   { icon:Phone, label:'Call', href:'tel:+61433237995' },
                   { icon:FileDown, label:'Resume', href:'/resume.pdf' },
                 ].map((l,i)=>(

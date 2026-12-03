@@ -1,9 +1,11 @@
 import { useRef } from "react";
 import { Github, Linkedin, Mail, FileDown } from "lucide-react";
+import { SiHuggingface } from "react-icons/si";
 
 const LINKS = [
   { icon: Github, label: "GitHub", href: "https://github.com/Omkarth" },
   { icon: Linkedin, label: "LinkedIn", href: "https://www.linkedin.com/in/omkar-thombre-7a90a6262/" },
+  { icon: SiHuggingface, label: "Hugging Face", href: "https://huggingface.co/Omk07" },
   { icon: Mail, label: "Email", href: "mailto:unientreeomkar@gmail.com" },
   { icon: FileDown, label: "Resume", href: "/resume.pdf" },
 ];

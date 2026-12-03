@@ -3,6 +3,8 @@ import {
   SiJavascript, SiTypescript, SiPython, SiCplusplus, SiMysql, SiSass, SiReact, SiNextdotjs,
   SiNodedotjs, SiExpress, SiTailwindcss, SiFirebase, SiMongodb, SiBootstrap, SiGithub, SiPostman,
   SiFigma, SiVercel, SiNetlify, SiDrizzle, SiPytorch, SiOpencv, SiFlask, SiMqtt, SiGooglecloud,
+  SiWireshark, SiKalilinux, SiPfsense, SiLinux, SiDocker, SiVirtualbox, SiGnubash, SiHuggingface,
+  SiScikitlearn, SiPandas, SiNumpy,
 } from "react-icons/si";
 import { VscVscode } from "react-icons/vsc";
 import { FaAws } from "react-icons/fa6";
@@ -16,6 +18,13 @@ const TECH = [
   ["C/C++", SiCplusplus, "#00599C", "languages"],
   ["SQL", SiMysql, "#4479A1", "languages"],
   ["HTML/CSS/Sass", SiSass, "#CC6699", "languages"],
+  ["Bash", SiGnubash, "#4EAA25", "languages"],
+  ["Wireshark", SiWireshark, "#1679A7", "security"],
+  ["Kali Linux", SiKalilinux, "#557C94", "security"],
+  ["pfSense", SiPfsense, null, "security"],
+  ["Linux", SiLinux, "#FCC624", "security"],
+  ["Docker", SiDocker, "#2496ED", "security"],
+  ["VirtualBox", SiVirtualbox, "#2F61B4", "security"],
   ["React JS", SiReact, "#61DAFB", "frameworks"],
   ["Next JS", SiNextdotjs, null, "frameworks"],
   ["Node JS", SiNodedotjs, "#5FA04E", "frameworks"],
@@ -25,6 +34,10 @@ const TECH = [
   ["MongoDB", SiMongodb, "#47A248", "frameworks"],
   ["Bootstrap", SiBootstrap, "#7952B3", "frameworks"],
   ["PyTorch", SiPytorch, "#EE4C2C", "ai"],
+  ["Hugging Face", SiHuggingface, "#FFD21E", "ai"],
+  ["scikit-learn", SiScikitlearn, "#F7931E", "ai"],
+  ["pandas", SiPandas, "#E70488", "ai"],
+  ["NumPy", SiNumpy, "#4DABCF", "ai"],
   ["OpenCV", SiOpencv, "#5C3EE8", "ai"],
   ["Flask", SiFlask, null, "ai"],
   ["MQTT", SiMqtt, "#660066", "ai"],
@@ -39,7 +52,7 @@ const TECH = [
   ["Drizzle ORM", SiDrizzle, "#C5F74F", "tools"],
 ];
 
-const GROUPS = [["all", "All"], ["languages", "Languages"], ["frameworks", "Frameworks"], ["ai", "AI · Cloud · IoT"], ["tools", "Tools"]];
+const GROUPS = [["all", "All"], ["security", "Security · Networking"], ["languages", "Languages"], ["frameworks", "Frameworks"], ["ai", "AI · Cloud · IoT"], ["tools", "Tools"]];
 
 export default function TechWall({ dark, accent, card, border, text, textDim }) {
   const [group, setGroup] = useState("all");
