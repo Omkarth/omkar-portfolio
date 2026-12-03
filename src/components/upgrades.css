@@ -194,3 +194,23 @@
 @media (prefers-reduced-motion: reduce) {
   .ot-pre-track, .ot-timeline-dot { animation: none; }
 }
+
+/* ---------- avatar rim glow (behind the transparent 3D canvas) ---------- */
+.ot-avatar-rim {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  width: 78%;
+  aspect-ratio: 1;
+  transform: translate(-50%, 18%) scale(0.85);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(0, 229, 255, 0.22), transparent 58%),
+    radial-gradient(circle at 62% 60%, rgba(124, 77, 255, 0.2), transparent 62%);
+  filter: blur(28px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 2s ease 0.2s, transform 2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+}
+.ot-avatar-rim.is-on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+@media (prefers-reduced-motion: reduce) { .ot-avatar-rim { transition: none; } }
