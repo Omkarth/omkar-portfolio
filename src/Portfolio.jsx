@@ -61,7 +61,7 @@ const QA = [
   [/experience|work|job|intern/i, "casual TA at Adelaide University across Cyber Tools & Attacks, Security Foundations and SOC & Incident Response; before that, a data science internship."],
   [/contact|email|hire|reach|touch/i, "scroll to Contact, or use the Get in Touch button — Omkar replies fast 😉"],
   [/study|degree|university|education|adelaide|gpa/i, "Master of Computer Science (Cybersecurity & AI) at Adelaide University, GPA 6.5/7, graduating July 2027."],
-  [/who|name|you\b/i, "I'm Omkar Thombre's avatar — the slightly more pixelated version of him."],
+  [/who|name|you\b/i, "I'm Omkar Thombre's avatar — the 3D version of him (same glasses, less sleep)."],
   [/security|cyber|hack/i, "security is the thing — secure protocols, SOC tooling, and an LLM trained on CVEs."],
   [/dance|party/i, "try clicking me ten times. just saying. 🕺"],
 ];
@@ -117,10 +117,13 @@ function Glasses() {
   );
 }
 
+const VISEMES = ["viseme_aa", "viseme_E", "viseme_I", "viseme_O", "viseme_U", "viseme_PP", "viseme_FF", "viseme_SS", "viseme_DD", "viseme_nn"];
+
 function AvatarModel({ chaos, activeSection, mouseRef, dragRef, onSleepChange, onEgg, talking, controlRef }) {
   const groupRef = useRef();
   const baseRot = useRef(null);
   const blink = useRef({ next: 2.5, meshes: [] });
+  const mouth = useRef({ meshes: [], next: 0, target: null, amt: 0 });
   const anim = useRef({ actions: null, mixer: null, ready: false, current: null, busy: false });
   const sectionRef = useRef(activeSection);
   const chaosSmooth = useRef(0);
@@ -133,6 +136,13 @@ function AvatarModel({ chaos, activeSection, mouseRef, dragRef, onSleepChange, o
   const night = useMemo(() => { const h = new Date().getHours(); return h >= 23 || h < 6; }, []);
   const { scene } = useGLTF(AVATAR_URL, DRACO);
   const maxAniso = useThree((st) => st.gl.capabilities.getMaxAnisotropy());
+  // Avaturn models ship their own spectacles; the procedural pair is only a
+  // fallback for avatars without them.
+  const hasOwnGlasses = useMemo(() => {
+    let found = false;
+    scene.traverse((o) => { if (o.isMesh && /glasses/i.test(o.name)) found = true; });
+    return found;
+  }, [scene]);
 
   const bones = useMemo(() => ({
     head: scene.getObjectByName("Head"),
@@ -219,12 +229,14 @@ function AvatarModel({ chaos, activeSection, mouseRef, dragRef, onSleepChange, o
   }, [controlRef, playOnce, playLoop]);
 
   useEffect(() => {
-    const blinkMeshes = [];
+    const blinkMeshes = [], mouthMeshes = [];
     scene.traverse((o) => {
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; upgradeMaterial(o, Math.min(8, maxAniso)); }
       if (o.morphTargetDictionary && o.morphTargetDictionary.eyeBlinkLeft !== undefined) blinkMeshes.push(o);
+      if (o.morphTargetDictionary && o.morphTargetDictionary.viseme_aa !== undefined) mouthMeshes.push(o);
     });
     blink.current.meshes = blinkMeshes;
+    mouth.current.meshes = mouthMeshes;
     const { head, neck, eyeL, eyeR } = bones;
     baseRot.current = {
       hx: head?.rotation.x ?? 0, hy: head?.rotation.y ?? 0,
@@ -251,7 +263,7 @@ function AvatarModel({ chaos, activeSection, mouseRef, dragRef, onSleepChange, o
     playOnce(CLICK_REACTIONS[clicks.current % CLICK_REACTIONS.length]);
   }, [playLoop, playOnce, onEgg]);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const g = groupRef.current;
     if (!g) return;
     const t = state.clock.elapsedTime;
@@ -315,6 +327,30 @@ function AvatarModel({ chaos, activeSection, mouseRef, dragRef, onSleepChange, o
       m.morphTargetInfluences[m.morphTargetDictionary.eyeBlinkRight] = lid;
     }
 
+    // Lip movement while the speech bubble types (models with ARKit/Oculus
+    // viseme shapes, e.g. Avaturn). Not real lip-sync: a random viseme every
+    // ~110ms reads as talking. At rest, a faint smile.
+    const mo = mouth.current;
+    if (mo.meshes.length) {
+      if (talking && !sleeping.current) {
+        if (t > mo.next) {
+          mo.next = t + 0.08 + Math.random() * 0.07;
+          mo.target = VISEMES[(Math.random() * VISEMES.length) | 0];
+          mo.amt = Math.random() < 0.15 ? 0.1 : 0.45 + Math.random() * 0.45;
+        }
+      } else mo.target = null;
+      const k = Math.min(1, delta * 18);
+      for (const m of mo.meshes) {
+        const d = m.morphTargetDictionary, inf = m.morphTargetInfluences;
+        for (const v of VISEMES) {
+          const i = d[v]; if (i === undefined) continue;
+          inf[i] += ((v === mo.target ? mo.amt : 0) - inf[i]) * k;
+        }
+        const sm = d.mouthSmile;
+        if (sm !== undefined) inf[sm] += ((mo.target || sleeping.current ? 0 : 0.18) - inf[sm]) * Math.min(1, delta * 3);
+      }
+    }
+
     // Zero-g ragdoll: arms drift and flail during the gravity anomaly.
     // Offsets add on top of the mixer's pose each frame, so they fade to
     // nothing and leave the idle animation untouched when calm.
@@ -346,8 +382,8 @@ function AvatarModel({ chaos, activeSection, mouseRef, dragRef, onSleepChange, o
 
   return (
     <group ref={groupRef}>
-      <primitive object={scene} position={[0, -5.5, 0]} scale={3.6} onClick={handleClick} />
-      {bones.head && createPortal3D(<Glasses />, bones.head)}
+      <primitive object={scene} position={[0, -5.7, 0]} scale={3.6} onClick={handleClick} />
+      {bones.head && !hasOwnGlasses && createPortal3D(<Glasses />, bones.head)}
       <Suspense fallback={null}>
         <AnimDriver scene={scene} api={anim} />
       </Suspense>
@@ -435,21 +471,20 @@ function StudioLighting() {
   );
 }
 
-// Nudge Ready Player Me's flat materials toward something more photographic:
-// sharper textures at grazing angles, slightly glossier skin, wet-looking eyes.
+// Material touch-ups: sharper textures at grazing angles everywhere, slightly
+// glossier skin. Transparent pieces (fine hair strands, lashes, glasses
+// lenses) don't cast shadows; blended materials would shadow as solid shapes.
 function upgradeMaterial(mesh, maxAniso) {
   const m = mesh.material;
-  if (!m || m.userData.otUpgraded) return;
+  if (!m) return;
+  if (m.transparent) mesh.castShadow = false;
+  if (m.userData.otUpgraded) return;
   m.userData.otUpgraded = true;
   for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) {
     if (t) { t.anisotropy = maxAniso; t.needsUpdate = true; }
   }
   const n = (m.name || mesh.name || "").toLowerCase();
-  if (n.includes("skin") || n.includes("head") || n.includes("body")) { m.roughness = 0.62; m.metalness = 0; m.envMapIntensity = 0.9; }
-  else if (n.includes("eye")) { m.roughness = 0.08; m.metalness = 0; m.envMapIntensity = 1.4; }
-  else if (n.includes("teeth")) { m.roughness = 0.35; }
-  else if (n.includes("hair") || n.includes("beard")) { m.roughness = 0.75; m.envMapIntensity = 0.7; }
-  else { m.envMapIntensity = 0.8; } // outfit
+  if (/^(head|body|wolf3d_skin|wolf3d_body)$/.test(n)) { m.roughness = Math.min(m.roughness ?? 1, 0.62); m.metalness = 0; m.envMapIntensity = 0.9; }
   m.needsUpdate = true;
 }
 
