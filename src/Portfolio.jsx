@@ -1,10 +1,19 @@
-import { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy, Fragment } from "react";
 import { Canvas, useFrame, useThree, createPortal as createPortal3D } from "@react-three/fiber";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import { createPortal } from "react-dom";
 import * as THREE from "three";
 import { Link } from "react-router-dom";
-import { X, ExternalLink, Github, Mail, Linkedin, Phone, ChevronDown, ArrowRight, Moon, Sun, Filter, Code2, Cpu, Database, Globe, Shield, Terminal, Award, GraduationCap, Briefcase, Calendar, Zap, Menu, FileDown } from "lucide-react";
+import { X, ExternalLink, Github, Mail, Linkedin, Phone, ChevronDown, ArrowRight, Moon, Sun, Filter, Code2, Cpu, Database, Globe, Shield, Terminal, Award, GraduationCap, Briefcase, Calendar, Zap, Menu, FileDown, Command, Copy, Play, Hash, BookOpen, FolderOpen } from "lucide-react";
+import Preloader from "./components/Preloader";
+import RoleTicker from "./components/RoleTicker";
+import ScrollLine from "./components/ScrollLine";
+import SocialRail from "./components/SocialRail";
+import FocusCards from "./components/FocusCards";
+import TechWall from "./components/TechWall";
+import CommandPalette from "./components/CommandPalette";
+import { useEntered } from "./components/entered";
+import "./components/upgrades.css";
 
 const SkillRadar = lazy(() => import("./SkillRadar"));
 
@@ -545,6 +554,14 @@ function AvatarCanvas({ chaos, activeSection }) {
     setTourIdx(0);
   };
 
+  const startTourRef = useRef(startTour);
+  startTourRef.current = startTour;
+  useEffect(() => {
+    const on = () => startTourRef.current();
+    window.addEventListener("avatar-tour", on);
+    return () => window.removeEventListener("avatar-tour", on);
+  }, []);
+
   const toggleVoice = () => {
     setVoiceOn((v) => {
       const next = !v;
@@ -675,12 +692,6 @@ const projects = [
   { id:4, cat:"web", idx:"05", name:"Virtual Queuing System", short:"Ration distribution system boosting efficiency by 50%", desc:"Designed a virtual queuing system to improve ration distribution, minimizing wait times for beneficiaries. Automated scheduling and notifications, increasing distribution efficiency by 50%. Improved accessibility for users through a user-friendly interface and real-time updates.", tech:["Python","JavaScript","MySQL","Web Frameworks","Mobile Dev"], metric:"+50%", metricLabel:"Efficiency", features:["Virtual queue management","Automated SMS notifications","Real-time status updates","Mobile-responsive interface","Admin analytics dashboard"], challenges:"Designing a system accessible to users with varying tech literacy. Built a progressive web app with SMS fallback for notifications and an extremely simplified UI flow.", year:"2022-2023", color:"#ffc107" },
 ];
 
-const skills = {
-  languages: ["JavaScript","TypeScript","Python","C/C++","SQL","HTML/CSS/Sass"],
-  frameworks: ["React JS","Next JS","Node JS","Express JS","Tailwind CSS","Firebase","MongoDB","Bootstrap"],
-  tools: ["Git/GitHub","VS Code","Postman","Figma","Vercel","Netlify","Drizzle ORM","AWS"],
-};
-
 const radarData = [
   { skill:"Frontend", val:90 }, { skill:"Backend", val:80 },
   { skill:"Security", val:85 }, { skill:"IoT", val:75 },
@@ -703,6 +714,10 @@ const certs = [
   { issuer:"HCL GUVI", name:"ISO 9001 Lead Implementer", date:"Aug 2023" },
   { issuer:"Academor", name:"Flutura — Data Science", date:"Sep 2023" },
 ];
+
+const HERO_ROLES = ["Security Engineer", "ML Engineer", "Full-Stack Developer", "Teaching Assistant", "LLM Builder"];
+const EMAIL = "unientreeomkar@gmail.com";
+const SECTIONS = [["about","About"],["whatido","What I do"],["experience","Experience"],["projects","Projects"],["skills","Skills"],["certifications","Certifications"],["contact","Contact"]];
 
 const catIcons = { all:Filter, security:Shield, iot:Cpu, ai:Database, web:Globe };
 const catLabels = { all:"All", security:"Security", iot:"IoT", ai:"AI/ML", web:"Web" };
@@ -1088,8 +1103,27 @@ function AntiGravEl({ children, index, scrollY, chaos, mousePos, style, classNam
 }
 
 // ===== EXPLODING TEXT =====
+const REDUCED_MOTION = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+
 function ExplodingText({ text, tag: Tag = 'span', chaos, style, className }) {
   const letters = text.split('');
+  // Letters rise into place the first time the text scrolls into view (after
+  // the splash screen). Once settled, the anti-gravity transitions take over.
+  const ref = useRef(null);
+  const entered = useEntered();
+  const [inView, setInView] = useState(REDUCED_MOTION);
+  const [settled, setSettled] = useState(REDUCED_MOTION);
+  useEffect(() => {
+    const el = ref.current; if (!el || inView) return;
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setInView(true); obs.disconnect(); } }, { threshold: 0.2 });
+    obs.observe(el); return () => obs.disconnect();
+  }, [inView]);
+  const shown = entered && inView;
+  useEffect(() => {
+    if (!shown || settled) return;
+    const t = setTimeout(() => setSettled(true), letters.length * 25 + 900);
+    return () => clearTimeout(t);
+  }, [shown, settled, letters.length]);
   const offsets = useRef(letters.map(() => ({
     x: (Math.random() - 0.5) * 800, y: -(Math.random() * 600 + 200), r: (Math.random() - 0.5) * 180, delay: Math.random() * 0.3,
   })));
@@ -1097,23 +1131,37 @@ function ExplodingText({ text, tag: Tag = 'span', chaos, style, className }) {
   const letterGradient = (background && WebkitBackgroundClip) ? { background, WebkitBackgroundClip, WebkitTextFillColor } : {};
 
   return (
-    <Tag className={className} style={{ ...parentStyle, display: 'inline-block', whiteSpace: 'pre-wrap' }}>
-      {letters.map((l, i) => {
-        const o = offsets.current[i]; const intensity = Math.min(chaos, 1);
+    <Tag ref={ref} className={className} style={{ ...parentStyle, display: 'inline-block', whiteSpace: 'pre-wrap' }}>
+      {text.split(' ').map((word, wi, words) => {
+        // Letters of one word sit in a no-wrap group so lines only break at spaces
+        const start = words.slice(0, wi).reduce((n, w) => n + w.length + 1, 0);
         return (
-          <span key={i} style={{
-            display: 'inline-block', ...letterGradient,
-            transform: intensity > 0.05 ? `translate(${o.x * intensity}px, ${o.y * intensity}px) rotate(${o.r * intensity}deg)` : 'translate(0,0) rotate(0deg)',
-            opacity: intensity > 0.05 ? Math.max(0.1, 1 - intensity * 0.8) : 1,
-            transition: intensity > 0.05 ? 'none' : 'all 1s cubic-bezier(0.4,0,0.2,1)',
-            textShadow: intensity > 0.3 ? `0 0 ${20 * intensity}px currentColor` : 'none',
-          }}>
-            {l === ' ' ? '\u00A0' : l}
-          </span>
+          <Fragment key={wi}>
+            {wi > 0 && ' '}
+            <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
+              {[...word].map((l, k) => renderLetter(l, start + k))}
+            </span>
+          </Fragment>
         );
       })}
     </Tag>
   );
+
+  function renderLetter(l, i) {
+        const o = offsets.current[i]; const intensity = Math.min(chaos, 1);
+        const calm = intensity <= 0.05;
+        return (
+          <span key={i} style={{
+            display: 'inline-block', ...letterGradient,
+            transform: !calm ? `translate(${o.x * intensity}px, ${o.y * intensity}px) rotate(${o.r * intensity}deg)` : shown ? 'translate(0,0) rotate(0deg)' : 'translateY(0.8em) rotate(8deg)',
+            opacity: !calm ? Math.max(0.1, 1 - intensity * 0.8) : shown ? 1 : 0,
+            transition: !calm ? 'none' : settled ? 'all 1s cubic-bezier(0.4,0,0.2,1)' : `transform .8s cubic-bezier(.2,.8,.2,1) ${i * 0.025}s, opacity .6s ease ${i * 0.025}s`,
+            textShadow: intensity > 0.3 ? `0 0 ${20 * intensity}px currentColor` : 'none',
+          }}>
+            {l}
+          </span>
+        );
+  }
 }
 
 // ===== THREE.JS ANTI-GRAVITY SCENE =====
@@ -1381,6 +1429,20 @@ export default function Portfolio() {
   const handleGravityToggle = () => { if (gravityOff) { setGravityOff(false); setChaos(0); } else { setGravityOff(true); } };
 
   const filtered = filter === 'all' ? projects : projects.filter(p => p.cat === filter);
+  const scrollProgress = Math.min(1, scrollY / Math.max(1, (typeof document !== 'undefined' ? document.documentElement.scrollHeight : 1) - window.innerHeight));
+  const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+  const commands = [
+    ...SECTIONS.map(([id, label]) => ({ id: `go-${id}`, group: 'Navigate', label: `Go to ${label}`, icon: Hash, run: () => goTo(id) })),
+    ...projects.map(p => ({ id: `proj-${p.id}`, group: 'Projects', label: p.name, hint: p.hasDemo ? 'live demo' : p.cat, icon: FolderOpen, run: () => setSelectedProject(p) })),
+    { id: 'tour', group: 'Actions', label: 'Start the guided tour', icon: Play, run: () => { goTo('home'); setTimeout(() => window.dispatchEvent(new Event('avatar-tour')), 400); } },
+    { id: 'theme', group: 'Actions', label: dark ? 'Switch to light mode' : 'Switch to dark mode', icon: dark ? Sun : Moon, run: () => setDark(d => !d) },
+    { id: 'gravity', group: 'Actions', label: gravityOff ? 'Restore gravity' : 'Kill gravity', hint: 'then scroll', icon: Zap, run: () => handleGravityToggle() },
+    { id: 'copy', group: 'Actions', label: 'Copy email address', hint: EMAIL, icon: Copy, run: () => { navigator.clipboard?.writeText(EMAIL); return 'email copied ✓'; } },
+    { id: 'resume', group: 'Links', label: 'Open résumé (PDF)', icon: FileDown, run: () => window.open('/resume.pdf', '_blank') },
+    { id: 'gh', group: 'Links', label: 'GitHub', hint: 'Omkarth', icon: Github, run: () => window.open('https://github.com/Omkarth', '_blank') },
+    { id: 'li', group: 'Links', label: 'LinkedIn', icon: Linkedin, run: () => window.open('https://www.linkedin.com/in/omkar-thombre-7a90a6262/', '_blank') },
+    { id: 'blog', group: 'Links', label: 'Read the blog', icon: BookOpen, run: ({ navigate }) => navigate('/blog') },
+  ];
   const accent = dark ? '#00e5ff' : '#0091ad';
   const accent2 = dark ? '#7c4dff' : '#6a3de8';
   const bg = dark ? '#090c18' : '#f4f6fb';
@@ -1424,6 +1486,10 @@ export default function Portfolio() {
         @media (max-width: 900px) { .nav-burger { display: flex !important; } }
         @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
       `}</style>
+
+      <Preloader />
+      <CommandPalette commands={commands} accent={accent} dark={dark} />
+      <SocialRail color={textDim} hover={accent} line={accent} />
 
       {/* Aurora backdrop: navy depth gradient with soft accent glows */}
       <div style={{
@@ -1472,6 +1538,7 @@ export default function Portfolio() {
         transition:'transform 0.4s ease', transform: navHidden ? 'translateY(-100%)' : 'translateY(0)',
         animation: chaos > 0.5 ? 'glitch 0.3s ease infinite' : 'none',
       }}>
+        <div aria-hidden="true" style={{ position:'absolute', left:0, bottom:-1, height:2, width:'100%', transformOrigin:'left', transform:`scaleX(${scrollProgress})`, background:`linear-gradient(90deg,${accent},${accent2},#ff4081)`, boxShadow:`0 0 10px ${accent}88` }} />
         <div className="grad-text" style={{ fontFamily:"'Syne',sans-serif", fontWeight:800, fontSize:22, background:`linear-gradient(135deg,${accent},${accent2})`, WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }}>OT.</div>
         <div style={{ display:'flex', gap:28, alignItems:'center' }}>
           <div className="nav-sections" style={{ display:'flex', gap:28, alignItems:'center' }}>
@@ -1480,6 +1547,9 @@ export default function Portfolio() {
             ))}
           </div>
           <Link to="/blog" style={{ fontFamily:"'Space Mono',monospace", fontSize:11, letterSpacing:'0.15em', textTransform:'uppercase', color:textDim, textDecoration:'none', padding:'4px 0', transition:'color 0.3s', borderBottom:'1px solid transparent' }}>Blog</Link>
+          <button className="ot-cmd-hint" onClick={()=>window.dispatchEvent(new Event('ot-palette'))} title="Command palette" style={{ color:textDim, border:`1px solid ${border}` }}>
+            <Command size={11}/> K
+          </button>
           <a href="/resume.pdf" target="_blank" rel="noreferrer" style={{ fontFamily:"'Space Mono',monospace", fontSize:11, letterSpacing:'0.15em', textTransform:'uppercase', color:accent, textDecoration:'none', padding:'6px 14px', border:`1px solid ${accent}40`, borderRadius:4, display:'flex', alignItems:'center', gap:6, transition:'all 0.3s' }}
             onMouseEnter={e=>{e.currentTarget.style.background=`${accent}15`;}} onMouseLeave={e=>{e.currentTarget.style.background='transparent';}}>
             <FileDown size={13}/> Resume
@@ -1512,6 +1582,10 @@ export default function Portfolio() {
               <ExplodingText text="Omkar" chaos={chaos} style={{}} /><br />
               <ExplodingText text="Thombre." chaos={chaos} className="grad-text" style={{ background:`linear-gradient(135deg,${accent},${accent2},#ff4081)`, WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }} />
             </h1>
+            <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:22, flexWrap:'wrap' }}>
+              <span style={{ fontFamily:"'Space Mono',monospace", fontSize:12, letterSpacing:'0.2em', textTransform:'uppercase', color:textDim }}>I'm a</span>
+              <RoleTicker roles={HERO_ROLES} color={accent} height={40} fontSize={28} />
+            </div>
             <p style={{ fontSize:16, color:textDim, maxWidth:480, lineHeight:1.7, fontWeight:300, marginBottom:32 }}>
               Master's student & Teaching Assistant crafting secure systems, intelligent IoT solutions, and full-stack experiences.
             </p>
@@ -1560,6 +1634,24 @@ export default function Portfolio() {
           </div>
         </section>
 
+        {/* ===== WHAT I DO ===== */}
+        <section id="whatido" className="section-pad" style={{ padding:'60px 8vw 120px' }}>
+          <AntiGravEl index={8} scrollY={scrollY} chaos={chaos} mousePos={mousePos}>
+            <RevealSection>
+              <div style={sLabel}><div style={{ width:40, height:1, background:accent }}/>// What I do</div>
+              <h2 style={{ fontFamily:"'Syne',sans-serif", fontSize:'clamp(2rem,4vw,3.2rem)', fontWeight:700, letterSpacing:'-0.03em', marginBottom:40, lineHeight:1.1 }}>
+                <ExplodingText text="Three things, " chaos={chaos} />
+                <ExplodingText text="done properly." chaos={chaos} className="grad-text" style={{ background:`linear-gradient(135deg,${accent},${accent2})`, WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }} />
+              </h2>
+            </RevealSection>
+          </AntiGravEl>
+          <AntiGravEl index={9} scrollY={scrollY} chaos={chaos} mousePos={mousePos}>
+            <RevealSection delay={0.15}>
+              <FocusCards accent={accent} accent2={accent2} card={card} border={border} text={text} textDim={textDim} />
+            </RevealSection>
+          </AntiGravEl>
+        </section>
+
         {/* ===== EXPERIENCE ===== */}
         <section id="experience" className="section-pad" style={{ padding:'120px 8vw' }}>
           <AntiGravEl index={10} scrollY={scrollY} chaos={chaos} mousePos={mousePos}>
@@ -1571,7 +1663,7 @@ export default function Portfolio() {
             </RevealSection>
           </AntiGravEl>
           <div style={{ position:'relative', paddingLeft:40 }}>
-            <div style={{ position:'absolute', left:0, top:0, bottom:0, width:1, background:`linear-gradient(to bottom,${accent},${accent2},transparent)` }}/>
+            <ScrollLine accent={accent} accent2={accent2} track={border} />
             {[
               { date:'Feb 2026 — Present', role:'Teaching Assistant', company:'Adelaide University — Security Ops & Incident Response', items:['Collaborating with Dr. Xiaogang Zhu to deliver advanced security curriculum.','Providing academic support and evaluating student coursework.'] },
               { date:'Jan 2023 — Feb 2023', role:'Data Science Intern', company:'Flutura Decision Sciences & Analytics × Academor', items:['Applied data collection and interpretation techniques for actionable insights.','Solved complex problems using data-driven approaches.','Recognized as an energetic learner in real-world applications.'] },
@@ -1644,26 +1736,10 @@ export default function Portfolio() {
             </RevealSection>
           </AntiGravEl>
           <div className="skills-layout" style={{ display:'grid', gridTemplateColumns:'2fr 1fr', gap:48 }}>
-            <div className="grid-3" style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:20 }}>
-              {Object.entries(skills).map(([group,items],gi)=>(
-                <AntiGravEl key={group} index={26+gi} scrollY={scrollY} chaos={chaos} mousePos={mousePos} style={{ background:card, border:`1px solid ${border}`, boxShadow:cardShadow, padding:28, borderRadius:8, height:'100%' }}>
-                  <RevealSection delay={gi*0.15}>
-                    <div style={{ fontFamily:"'Syne',sans-serif", fontSize:15, fontWeight:700, marginBottom:20, display:'flex', alignItems:'center', gap:10 }}>
-                      <div style={{ width:32, height:32, display:'flex', alignItems:'center', justifyContent:'center', background:`linear-gradient(135deg,${accent}18,${accent2}18)`, borderRadius:4 }}>
-                        {gi===0?<Code2 size={15} style={{color:accent}}/>:gi===1?<Globe size={15} style={{color:accent}}/>:<Terminal size={15} style={{color:accent}}/>}
-                      </div>
-                      {group.charAt(0).toUpperCase()+group.slice(1)}
-                    </div>
-                    {items.map((s,si)=>(
-                      <div key={si} style={{ fontSize:14, color:textDim, padding:'8px 12px', background:dark?'rgba(255,255,255,0.02)':'rgba(0,0,0,0.02)', borderLeft:'2px solid transparent', marginBottom:4, transition:'all 0.3s', borderRadius:2, cursor:'default' }}
-                        onMouseEnter={e=>{e.target.style.borderLeftColor=accent;e.target.style.color=text;e.target.style.transform='translateX(4px)';}}
-                        onMouseLeave={e=>{e.target.style.borderLeftColor='transparent';e.target.style.color=textDim;e.target.style.transform='translateX(0)';}}>{s}</div>
-                    ))}
-                  </RevealSection>
-                </AntiGravEl>
-              ))}
-            </div>
-            <AntiGravEl index={30} scrollY={scrollY} chaos={chaos} mousePos={mousePos} onMouseEnter={()=>avatarReact('think')} style={{ background:card, border:`1px solid ${border}`, boxShadow:cardShadow, padding:28, borderRadius:8 }}>
+            <RevealSection delay={0.1}>
+              <TechWall dark={dark} accent={accent} card={card} border={border} text={text} textDim={textDim} />
+            </RevealSection>
+            <AntiGravEl index={30} scrollY={scrollY} chaos={chaos} mousePos={mousePos} onMouseEnter={()=>avatarReact('think')} style={{ background:card, border:`1px solid ${border}`, boxShadow:cardShadow, padding:28, borderRadius:8, alignSelf:'start' }}>
               <RevealSection delay={0.4}>
                 <div style={{ fontFamily:"'Syne',sans-serif", fontSize:15, fontWeight:700, marginBottom:16 }}>Skill Radar</div>
                 <Suspense fallback={<div style={{ height:280 }} />}>
