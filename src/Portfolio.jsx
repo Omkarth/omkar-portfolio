@@ -527,7 +527,6 @@ function AvatarCanvas({ chaos, activeSection }) {
   const [tourIdx, setTourIdx] = useState(null);
   const [askMode, setAskMode] = useState(false);
   const [askText, setAskText] = useState("");
-  const [voiceOn, setVoiceOn] = useState(() => { try { return localStorage.getItem("ot-voice") === "on"; } catch { return false; } });
   const miniRef = useRef(false);
   const morphUntil = useRef(0);
   const sayTimer = useRef(null);
@@ -657,11 +656,9 @@ function AvatarCanvas({ chaos, activeSection }) {
   const startTour = () => {
     if (touring) {
       setTourIdx(null); setBubbleOverride(null);
-      try { window.speechSynthesis?.cancel(); } catch {}
       return;
     }
     setAskMode(false);
-    try { if (localStorage.getItem("ot-voice") !== "off") setVoiceOn(true); } catch {}
     setTourIdx(0);
   };
 
@@ -672,26 +669,6 @@ function AvatarCanvas({ chaos, activeSection }) {
     window.addEventListener("avatar-tour", on);
     return () => window.removeEventListener("avatar-tour", on);
   }, []);
-
-  const toggleVoice = () => {
-    setVoiceOn((v) => {
-      const next = !v;
-      try { localStorage.setItem("ot-voice", next ? "on" : "off"); } catch {}
-      if (!next) { try { window.speechSynthesis?.cancel(); } catch {} }
-      return next;
-    });
-  };
-
-  // Voice: read the bubble aloud (browser speech synthesis, no network)
-  useEffect(() => {
-    if (!voiceOn || !bubbleText || !window.speechSynthesis) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(bubbleText.replace(/[^\p{L}\p{N}\p{P}\s']/gu, " "));
-      u.rate = 1.04;
-      window.speechSynthesis.speak(u);
-    } catch {}
-  }, [bubbleText, voiceOn]);
 
   const submitAsk = () => {
     const q = askText.trim();
@@ -761,17 +738,12 @@ function AvatarCanvas({ chaos, activeSection }) {
             </div>
           )}
 
-          {/* Tour + voice controls */}
+          {/* Tour control */}
           {(!mini || touring) && (
             <div onPointerDown={(e) => e.stopPropagation()} style={{ position: "absolute", ...(mini ? { bottom: "100%", left: 0, marginBottom: 8 } : { bottom: 14, right: 12 }), display: "flex", gap: 6 }}>
               <button onClick={startTour} style={{ ...btnStyle, color: touring ? "#ff4081" : "#00e5ff", borderColor: touring ? "rgba(255,64,129,0.35)" : "rgba(0,229,255,0.25)" }}>
                 {touring ? "■ STOP" : "▶ TOUR"}
               </button>
-              {!mini && (
-                <button onClick={toggleVoice} title={voiceOn ? "mute voice" : "enable voice"} style={{ ...btnStyle, opacity: voiceOn ? 1 : 0.55 }}>
-                  {voiceOn ? "🔊" : "🔇"}
-                </button>
-              )}
             </div>
           )}
 
