@@ -18,6 +18,10 @@
       "destination": "https://cyberllm-soc.vercel.app/cyberllm/"
     },
     {
+      "source": "/cyberllm/",
+      "destination": "https://cyberllm-soc.vercel.app/cyberllm/"
+    },
+    {
       "source": "/cyberllm/:path*",
       "destination": "https://cyberllm-soc.vercel.app/cyberllm/:path*"
     },
