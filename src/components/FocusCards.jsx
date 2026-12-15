@@ -14,7 +14,7 @@ const AREAS = [
   },
   {
     icon: Brain, title: "AI & ML", sub: "Models from scratch",
-    text: "From CyberLLM — a 1.13B-parameter security LLM pretrained from scratch on 7B tokens, with a 350M model live on Hugging Face — to real-time computer vision at 95% accuracy.",
+    text: "From CyberLLM — a 1.13B-parameter security LLM pretrained from scratch on 7B tokens and serving a live SOC demo — to real-time computer vision at 95% accuracy.",
     tags: ["PyTorch", "LLaMA-3", "Hugging Face", "SentencePiece", "OpenCV", "YOLOv8"],
   },
   {
