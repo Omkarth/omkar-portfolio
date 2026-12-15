@@ -1438,7 +1438,7 @@ export default function Portfolio() {
               <div style={{ display:'flex', justifyContent:'center', gap:16, flexWrap:'wrap' }}>
                 {[
                   { icon:Mail, label:'Email', href:'mailto:unientreeomkar@gmail.com' },
-                  { icon:Linkedin, label:'LinkedIn', href:'https://www.linkedin.com/in/omkar-thombre-7a90a6262/' },
+                  { icon:Linkedin, label:'LinkedIn', href:'https://www.linkedin.com/in/omkar-thombre/' },
                   { icon:Github, label:'GitHub', href:'https://github.com/Omkarth' },
                   { icon:Phone, label:'Call', href:'tel:+61433237995' },
                 ].map((l,i)=>(

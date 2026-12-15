@@ -48,4 +48,4 @@ Or connect your GitHub repo at [vercel.com/new](https://vercel.com/new).
 ## Author
 
 **Omkar Thombre**  
-[GitHub](https://github.com/Omkarth) · [LinkedIn](https://www.linkedin.com/in/omkar-thombre-7a90a6262/)
+[GitHub](https://github.com/Omkarth) · [LinkedIn](https://www.linkedin.com/in/omkar-thombre/)
