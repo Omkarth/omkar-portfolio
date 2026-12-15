@@ -40,7 +40,7 @@ const posts = [
       },
       {
         type: "text",
-        body: "Total compute cost: roughly $40. I tested the full pipeline locally on my MacBook Air M4 before committing to cloud training. The actual pretraining ran on a RunPod A40 GPU for about 50 hours, bringing the loss from 9.2 down to 3.8 over 5B tokens. SFT on 3,750 cybersecurity instruction pairs brought the validation loss to 1.28."
+        body: "Total compute cost: roughly $61 USD. I tested the full pipeline locally on my MacBook Air M4 before committing to cloud training. The actual pretraining ran on a RunPod A40 GPU for about 85 hours, bringing the loss from 9.2 down to 3.8 over 5B tokens. SFT on 3,750 cybersecurity instruction pairs brought the validation loss to 1.28."
       },
       {
         type: "heading",
