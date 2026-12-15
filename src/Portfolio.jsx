@@ -1556,7 +1556,7 @@ export default function Portfolio() {
     { id: 'resume', group: 'Links', label: 'Open résumé (PDF)', icon: FileDown, run: () => window.open('/resume.pdf', '_blank') },
     { id: 'gh', group: 'Links', label: 'GitHub', hint: 'Omkarth', icon: Github, run: () => window.open('https://github.com/Omkarth', '_blank') },
     { id: 'hf', group: 'Links', label: 'Hugging Face', hint: 'Omk07', icon: Database, run: () => window.open('https://huggingface.co/Omk07', '_blank') },
-    { id: 'li', group: 'Links', label: 'LinkedIn', icon: Linkedin, run: () => window.open('https://www.linkedin.com/in/omkar-thombre-7a90a6262/', '_blank') },
+    { id: 'li', group: 'Links', label: 'LinkedIn', icon: Linkedin, run: () => window.open('https://www.linkedin.com/in/omkar-thombre/', '_blank') },
     { id: 'blog', group: 'Links', label: 'Read the blog', icon: BookOpen, run: ({ navigate }) => navigate('/blog') },
   ];
   const accent = dark ? '#00e5ff' : '#0091ad';
@@ -1908,7 +1908,7 @@ export default function Portfolio() {
               <div style={{ display:'flex', justifyContent:'center', gap:16, flexWrap:'wrap' }}>
                 {[
                   { icon:Mail, label:'Email', href:'mailto:unientreeomkar@gmail.com' },
-                  { icon:Linkedin, label:'LinkedIn', href:'https://www.linkedin.com/in/omkar-thombre-7a90a6262/' },
+                  { icon:Linkedin, label:'LinkedIn', href:'https://www.linkedin.com/in/omkar-thombre/' },
                   { icon:Github, label:'GitHub', href:'https://github.com/Omkarth' },
                   { icon:Database, label:'Hugging Face', href:'https://huggingface.co/Omk07' },
                   { icon:Phone, label:'Call', href:'tel:+61433237995' },
