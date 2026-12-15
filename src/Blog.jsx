@@ -144,7 +144,7 @@ const posts = [
       },
       {
         "type": "text",
-        "body": "**The fix (in progress):** extra training rows that have the model copy capitalised security terms out of real passages, without adding new facts. In the longer term, a new tokeniser trained on the real data mix."
+        "body": "**The fix (planned):** extra training rows that have the model copy capitalised security terms out of real passages, without adding new facts. In the longer term, a new tokeniser trained on the real data mix."
       },
       {
         "type": "subheading",
