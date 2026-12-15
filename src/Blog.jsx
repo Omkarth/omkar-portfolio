@@ -6,6 +6,262 @@ import { ArrowLeft, ArrowRight, Calendar, Clock, Tag, ChevronDown, Moon, Sun } f
 // Add new posts here — newest first
 const posts = [
   {
+    "slug": "cyberllm-what-went-wrong",
+    "title": "CyberLLM: What Went Wrong, and How I Fixed It",
+    "date": "2026-12-15",
+    "readTime": "6 min",
+    "tags": [
+      "AI/ML",
+      "Cybersecurity",
+      "LLM"
+    ],
+    "color": "#00ff88",
+    "excerpt": "Eleven things that broke while building a 1.13B-parameter security LLM from scratch, from training on 95% general text to a loop detector that missed every loop, and how I found and fixed each one.",
+    "content": [
+      {
+        "type": "text",
+        "body": "I built CyberLLM, a cybersecurity language model, entirely from scratch: my own tokeniser, my own LLaMA-style transformer, my own data pipeline and my own training runs. The largest model has 1.13 billion parameters, was pretrained on 7 billion tokens, and now powers a live SOC analyst dashboard you can try at [omkarthombre.com/cyberllm](https://www.omkarthombre.com/cyberllm/)."
+      },
+      {
+        "type": "text",
+        "body": "Most of what I learnt came from what broke. Here are the eleven problems that taught me the most: what went wrong, how I found it, and what fixed it."
+      },
+      {
+        "type": "heading",
+        "body": "Training"
+      },
+      {
+        "type": "subheading",
+        "body": "1. My \"security\" model was training on 95% general text"
+      },
+      {
+        "type": "text",
+        "body": "**What went wrong:** after building the 1B data pipeline, I checked the shards and found only about 5% of the tokens were security content. The pipeline had labelled Primus-FineWeb, the largest cyber-filtered source, as general text."
+      },
+      {
+        "type": "text",
+        "body": "**The fix:** I relabelled the source as security, oversampled it 2×, and added a gate that refuses to start training unless the mix is on target. It took four rounds of relabelling to get right. The final mix was 67% security, 23% general and 10% code."
+      },
+      {
+        "type": "text",
+        "body": "**Lesson:** check the data before spending GPU hours. One wrong label would have wasted a 10-day run."
+      },
+      {
+        "type": "subheading",
+        "body": "2. The disk filled up, twice"
+      },
+      {
+        "type": "text",
+        "body": "**What went wrong:** the training script saved every new \"best\" checkpoint into a folder that grew without limit. The pod ran out of disk twice, and one crash left a rented GPU sitting idle at an error message for about 15 hours."
+      },
+      {
+        "type": "text",
+        "body": "**The fix:** checkpoints now save every 1,500 steps, and old ones are deleted."
+      },
+      {
+        "type": "text",
+        "body": "**Lesson:** on rented GPUs, a crash keeps costing money until someone notices it."
+      },
+      {
+        "type": "subheading",
+        "body": "3. Getting the most out of one A40"
+      },
+      {
+        "type": "text",
+        "body": "**What went wrong:** the first settings ran at 6,450 tokens per second, which meant 301 hours for the 7B-token run."
+      },
+      {
+        "type": "text",
+        "body": "**The fix:** I tested micro-batches of 2, 3 and 4. The final run used a micro-batch of 3 at about 7,030 tokens per second and finished in 254 hours (about 10.6 days). On the earlier 350M model, switching mixed precision from FP32 to BF16 took throughput from 16K to 91K tokens per second."
+      },
+      {
+        "type": "subheading",
+        "body": "4. I lost the fine-tuning validation loss"
+      },
+      {
+        "type": "text",
+        "body": "**What went wrong:** the fine-tuning script only printed its validation loss, and because the output was buffered and piped through `tee`, those lines were never written to the log. The 1B model's fine-tuning loss is lost for good."
+      },
+      {
+        "type": "text",
+        "body": "**The fix:** the script now flushes its output line by line, and saves the validation loss for every epoch to a JSON file next to the checkpoints."
+      },
+      {
+        "type": "text",
+        "body": "**Lesson:** if a number matters, write it to disk, not just to the screen."
+      },
+      {
+        "type": "heading",
+        "body": "Serving the model"
+      },
+      {
+        "type": "subheading",
+        "body": "5. The KV cache made the model attend to the wrong tokens"
+      },
+      {
+        "type": "text",
+        "body": "**What went wrong:** a KV cache speeds up generation by processing the prompt once, then feeding the model only one new token per step. But my attention call always applied a causal mask. With a single new token, PyTorch's causal mask let it see only the very first token of the sequence, instead of everything before it."
+      },
+      {
+        "type": "text",
+        "body": "**The fix:** apply the causal mask only when processing several tokens at once (`is_causal=(T > 1)`), so a single decoding step attends to the whole cache. I then confirmed that cached and uncached generation produce identical text for the same seed."
+      },
+      {
+        "type": "text",
+        "body": "**Result:** answers are 2–6× faster. On my M4 MacBook Air, the same 1B answer took 4.7 s with the cache against 10.6 s without, and the gap grows with longer answers."
+      },
+      {
+        "type": "subheading",
+        "body": "6. Running a 1B model on a free CPU"
+      },
+      {
+        "type": "text",
+        "body": "**What went wrong:** the live API runs on Hugging Face's free CPU tier (2 vCPUs). Long answers could time out, and one slow answer blocked everyone else's."
+      },
+      {
+        "type": "text",
+        "body": "**The fix:** a KV cache, a time budget per answer, and generation in a thread pool so requests don't queue behind each other. The dashboard falls back to pre-generated answers if the API is asleep."
+      },
+      {
+        "type": "text",
+        "body": "**Result:** warm answers take about 25 s, and the page says \"about 20–40 s\". It also labels live output as experimental."
+      },
+      {
+        "type": "heading",
+        "body": "Answer quality"
+      },
+      {
+        "type": "subheading",
+        "body": "7. \"Penration\", \"Remiate\", \"Analyate\": the misspelling mystery"
+      },
+      {
+        "type": "text",
+        "body": "**What went wrong:** the models often misspelt words like \"Penetration\" or \"Remediate\" at the start of a sentence, but spelt them correctly in lowercase."
+      },
+      {
+        "type": "text",
+        "body": "**How I found the cause:** the tokeniser stores \"penetration\" as one token, but splits \"Penetration\" into rare pieces (`Pen|et|ration`). The model learnt the lowercase token and never learnt to spell the capitalised version. A teacher-forced probe, which feeds in the correct answer token by token and checks what the model expects next, confirmed the model itself prefers the wrong piece. It isn't a bug in the generation code."
+      },
+      {
+        "type": "text",
+        "body": "**The fix (in progress):** extra training rows that have the model copy capitalised security terms out of real passages, without adding new facts. In the longer term, a new tokeniser trained on the real data mix."
+      },
+      {
+        "type": "subheading",
+        "body": "8. Blaming the wrong thing: junk word pieces"
+      },
+      {
+        "type": "text",
+        "body": "**What went wrong:** answers sometimes contained odd fragments (\"gether\", \"els\"). My first theory was that these were tokens the model never saw in training."
+      },
+      {
+        "type": "text",
+        "body": "**The test:** I counted every token ID in the pretraining data and blocked the 1,240 IDs that never appeared. That changed 0 of 22 answers on the 350M model, so the theory was wrong. The fragments are mostly a model-capacity issue. I kept the block as a cheap safeguard."
+      },
+      {
+        "type": "text",
+        "body": "**Lesson:** test a theory before building on it."
+      },
+      {
+        "type": "subheading",
+        "body": "9. The model was prompted with words it had never seen"
+      },
+      {
+        "type": "text",
+        "body": "**What went wrong:** every fine-tuning example used one short system prompt. The chat tool and the live API used longer, different prompts, including three endpoint-specific \"SOC analyst\" prompts the model had never encountered."
+      },
+      {
+        "type": "text",
+        "body": "**The fix:** use the exact training prompt everywhere."
+      },
+      {
+        "type": "subheading",
+        "body": "10. A repetition penalty that broke numbered lists"
+      },
+      {
+        "type": "text",
+        "body": "**What went wrong:** a repetition penalty of 1.3 stopped some loops, but it also penalised the numbers in a list. Lists came out as \"2) … .34 Lateral … .5 Privilege\", or ended in junk like \"Process:41\". It penalised words from the user's own question too."
+      },
+      {
+        "type": "text",
+        "body": "**The fix:** a penalty of 1.1, applied only to the answer being generated."
+      },
+      {
+        "type": "text",
+        "body": "**Result:** across 22 questions × 3 seeds, the 1B model produced 0 runaway loops in 66 answers, lists number cleanly, and a threat-hunting answer that used to loop now gives a clean 5-step process. I checked that the old settings reproduce the old output exactly, so the comparison was fair."
+      },
+      {
+        "type": "subheading",
+        "body": "11. My loop detector missed every real loop"
+      },
+      {
+        "type": "text",
+        "body": "**What went wrong:** my first automatic loop detector looked for an 8-word phrase repeated 3 times. On a hand-reviewed set of 88 answers, it missed all four real runaway answers: \"iiiiiiii…\", \"alomalomalom\", \"no, no no\" and a numbered list that restarted three times."
+      },
+      {
+        "type": "text",
+        "body": "**The fix:** detect repeated characters, repeated pieces inside a word, a word three times in a row, and 5-word phrases repeated while ignoring punctuation. It now flags exactly those 4 answers and nothing else."
+      },
+      {
+        "type": "text",
+        "body": "**Lesson:** check your metric against what a person sees before trusting it."
+      },
+      {
+        "type": "heading",
+        "body": "Still open"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Both models still make up CVE and MITRE ATT&CK IDs. That's why the demo is labelled experimental.",
+          "The best answers often echo the fine-tuning data closely. A test on new, unseen questions is next.",
+          "Capitalised spellings are waiting on the case-augmentation run."
+        ]
+      },
+      {
+        "type": "heading",
+        "body": "By the numbers"
+      },
+      {
+        "type": "table",
+        "rows": [
+          [
+            "Parameters",
+            "1.13B (and an earlier 303M model)"
+          ],
+          [
+            "Pretraining",
+            "7.0B tokens, 35,603 steps, 254 hours on one NVIDIA A40"
+          ],
+          [
+            "Data mix",
+            "67% security / 23% general / 10% code"
+          ],
+          [
+            "Fine-tuning",
+            "3,750 cybersecurity instruction pairs, 18 minutes"
+          ],
+          [
+            "Live demo",
+            "[omkarthombre.com/cyberllm](https://www.omkarthombre.com/cyberllm/), served on a free CPU tier"
+          ],
+          [
+            "Code",
+            "[github.com/Omkarth/CyberLLM](https://github.com/Omkarth/CyberLLM)"
+          ],
+          [
+            "Weights",
+            "[huggingface.co/Omk07](https://huggingface.co/Omk07)"
+          ]
+        ]
+      },
+      {
+        "type": "text",
+        "body": "If you work in security or ML and have thoughts on any of this, I'd like to hear them: [LinkedIn](https://www.linkedin.com/in/omkar-thombre/)."
+      }
+    ]
+  },
+  {
     slug: "building-cyberllm-from-scratch",
     title: "Building CyberLLM: A 350M Parameter Security LLM From Scratch",
     date: "2026-04-15",
@@ -280,6 +536,52 @@ export default function Blog() {
 
             <div style={{ fontSize: 16, lineHeight: 1.85, color: textDim, fontWeight: 300 }}>
               {selectedPost.content.map((block, i) => {
+                // Inline **bold**, `code` and [text](url) within a block's text
+                const inline = (str) => str.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g).map((part, j) => {
+                  if (part.startsWith("**") && part.endsWith("**")) {
+                    return <strong key={j} style={{ color: text, fontWeight: 600 }}>{part.slice(2, -2)}</strong>;
+                  }
+                  if (part.startsWith("`") && part.endsWith("`")) {
+                    return <code key={j} style={{ fontFamily: mono, fontSize: "0.85em", padding: "2px 6px", borderRadius: 4, background: `${accent}12`, color: text }}>{part.slice(1, -1)}</code>;
+                  }
+                  const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+                  if (link) {
+                    const external = /^https?:/.test(link[2]);
+                    return <a key={j} href={link[2]} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} style={{ color: accent, textDecoration: "underline", textUnderlineOffset: 3 }}>{link[1]}</a>;
+                  }
+                  return part;
+                });
+                if (block.type === "subheading") {
+                  return (
+                    <h3 key={i} style={{ fontFamily: heading, fontSize: 17, fontWeight: 700, color: text, marginTop: 32, marginBottom: 10, lineHeight: 1.35 }}>
+                      {inline(block.body)}
+                    </h3>
+                  );
+                }
+                if (block.type === "list") {
+                  return (
+                    <ul key={i} style={{ marginBottom: 20, paddingLeft: 22 }}>
+                      {block.items.map((item, j) => <li key={j} style={{ marginBottom: 8 }}>{inline(item)}</li>)}
+                    </ul>
+                  );
+                }
+                if (block.type === "table") {
+                  return (
+                    <div key={i} style={{ overflowX: "auto", marginBottom: 24 }}>
+                      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+                        <tbody>
+                          {block.rows.map((row, j) => (
+                            <tr key={j} style={{ borderBottom: `1px solid ${border}` }}>
+                              {row.map((cell, k) => (
+                                <td key={k} style={{ padding: "10px 12px 10px 0", verticalAlign: "top", color: k === 0 ? text : textDim, fontWeight: k === 0 ? 500 : 300, whiteSpace: k === 0 ? "nowrap" : "normal" }}>{inline(cell)}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                }
                 if (block.type === "heading") {
                   return (
                     <h2 key={i} style={{ fontFamily: heading, fontSize: 20, fontWeight: 700, color: text, marginTop: 40, marginBottom: 12, lineHeight: 1.3 }}>
@@ -288,8 +590,8 @@ export default function Blog() {
                   );
                 }
                 return (
-                  <p key={i} style={{ marginBottom: 20, animation: `fadeIn 0.4s ease ${0.1 + i * 0.05}s both` }}>
-                    {block.body}
+                  <p key={i} style={{ marginBottom: 20, animation: `fadeIn 0.4s ease ${Math.min(0.1 + i * 0.05, 0.8)}s both` }}>
+                    {inline(block.body)}
                   </p>
                 );
               })}
